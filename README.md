@@ -44,7 +44,9 @@ flowchart TD
 
 ## 5. Модел на базата данни
 
-Основни таблици:
+Втората фаза описва седемте таблици в PostgreSQL и правилата за съставяне на седмичното разписание.
+
+[E/R диаграма](database/ERD.md) · [SQL схема](database/schema.sql) · [Таблици, връзки и правила](database/README.md)
 
 | Таблица | Полета |
 | --- | --- |
@@ -56,18 +58,9 @@ flowchart TD
 | rooms | id, name |
 | lessons | id, class_id, teacher_id, subject_id, room_id, day_of_week, start_time, end_time |
 
-```mermaid
-erDiagram
-    CLASSES ||--o{ STUDENTS : contains
-    CLASSES ||--o{ LESSONS : has
-    TEACHERS ||--o{ TEACHER_SUBJECTS : teaches
-    SUBJECTS ||--o{ TEACHER_SUBJECTS : assigned
-    TEACHERS ||--o{ LESSONS : leads
-    SUBJECTS ||--o{ LESSONS : covers
-    ROOMS ||--o{ LESSONS : hosts
-```
+Всеки ученик принадлежи към един клас. Двойката `(teacher_id, subject_id)` е съставен първичен ключ в `teacher_subjects` и външен ключ в `lessons`. Така учебен час може да се запише само за учител, който преподава избрания предмет.
 
-В таблицата `teacher_subjects` се използва съставен първичен ключ. Всеки учебен час се свързва с конкретен клас, учител, предмет и кабинет. Backend-ът проверява дали учителят преподава избрания предмет и дали часовете не се застъпват.
+PostgreSQL не допуска застъпване на часове в един и същ ден за един клас, учител или кабинет. Два последователни часа могат да имат обща граница. При въвеждане на разписанието Java приложението ще проверява избора и ще обяснява на потребителя къде има конфликт.
 
 ## 6. Обектно-ориентиран модел
 
@@ -88,7 +81,10 @@ flowchart LR
 schoolhub/
 ├── backend/          # Java приложение и Dockerfile
 ├── frontend/         # HTML, CSS, JavaScript и Dockerfile
-├── database/         # SQL схема и примерни данни
+├── database/         # PostgreSQL
+│   ├── ERD.md        # Релационна диаграма
+│   ├── schema.sql    # Таблици, ограничения и индекси
+│   └── README.md     # Описание на модела и примерни данни
 ├── docker-compose.yml
 └── README.md
 ```
