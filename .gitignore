@@ -1,0 +1,18 @@
+# Резултат от сглобяването
+target/
+
+# Пароли и лични настройки
+.env
+k8s/secret.yaml
+
+# Файлове на редактора и операционната система
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+.DS_Store
+
+# Логове
+*.log
