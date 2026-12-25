@@ -57,6 +57,11 @@ class TeacherServiceTest {
         verify(teachers, never()).insert(any());
     }
 
+    @Test
+    void rejectsMissingSubjectList() {
+        assertThrows(InvalidDataException.class, () -> teacherOf(null));
+    }
+
     private static Teacher teacherOf(Set<Integer> subjectIds) {
         return new Teacher(null, "Иван", "Петров", subjectIds);
     }

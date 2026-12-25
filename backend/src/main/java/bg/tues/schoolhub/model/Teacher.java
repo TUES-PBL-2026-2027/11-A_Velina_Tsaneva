@@ -1,5 +1,7 @@
 package bg.tues.schoolhub.model;
 
+import bg.tues.schoolhub.exception.InvalidDataException;
+import java.util.Objects;
 import java.util.Set;
 
 public class Teacher extends Person {
@@ -8,6 +10,9 @@ public class Teacher extends Person {
 
     public Teacher(Integer id, String firstName, String lastName, Set<Integer> subjectIds) {
         super(id, firstName, lastName);
+        if (subjectIds == null || subjectIds.stream().anyMatch(Objects::isNull)) {
+            throw new InvalidDataException("Списъкът с предмети е задължителен.");
+        }
         // Копие, за да не може някой да промени предметите отвън.
         this.subjectIds = Set.copyOf(subjectIds);
     }
