@@ -1,0 +1,236 @@
+:root {
+    --board: #1f4d3f;
+    --board-light: #e4efe9;
+    --chalk: #ffffff;
+    --paper: #f7f7f2;
+    --ink: #22302b;
+    --muted: #5c6b65;
+    --line: #d5dcd6;
+    --danger: #a8322a;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--board);
+    color: var(--chalk);
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+h2 {
+    margin: 0 0 1rem;
+}
+
+main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+/* Бутони */
+button {
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--chalk);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover {
+    border-color: var(--board);
+}
+
+button.primary {
+    border-color: var(--board);
+    background: var(--board);
+    color: var(--chalk);
+}
+
+button.danger {
+    color: var(--danger);
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+nav button {
+    border-color: transparent;
+    background: transparent;
+    color: var(--chalk);
+}
+
+nav button.active {
+    background: var(--chalk);
+    color: var(--board);
+}
+
+/* Полета */
+input:not([type="checkbox"]),
+select {
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--chalk);
+    color: var(--ink);
+    font: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid #e0a72e;
+    outline-offset: 2px;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.hint {
+    color: var(--muted);
+}
+
+.error {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.error:empty {
+    display: none;
+}
+
+/* Таблици */
+.table-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--chalk);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+thead th {
+    background: var(--board-light);
+}
+
+tbody tr:last-child > * {
+    border-bottom: none;
+}
+
+.row-actions {
+    white-space: nowrap;
+}
+
+.row-actions button + button {
+    margin-left: 0.5rem;
+}
+
+/* Разписание */
+.schedule {
+    min-width: 900px;
+    table-layout: fixed;
+}
+
+.schedule td {
+    padding: 0.3rem;
+    vertical-align: top;
+}
+
+.schedule tbody th {
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.lesson {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background: var(--board-light);
+    text-align: left;
+}
+
+.lesson span {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* Прозорец с форма */
+dialog {
+    width: min(26rem, 92vw);
+    padding: 1.5rem;
+    border: none;
+    border-radius: 10px;
+    color: var(--ink);
+}
+
+dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+}
+
+form {
+    display: grid;
+    gap: 0.9rem;
+}
+
+form h2,
+form p {
+    margin: 0;
+}
+
+form label {
+    display: grid;
+    gap: 0.25rem;
+}
+
+form .checkbox {
+    display: flex;
+    gap: 0.5rem;
+}
+
+fieldset {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
