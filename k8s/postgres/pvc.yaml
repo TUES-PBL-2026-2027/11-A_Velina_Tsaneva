@@ -1,0 +1,14 @@
+# Заявката на базата за място на диска.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: database-pvc
+  namespace: schoolhub
+spec:
+  storageClassName: manual
+  volumeName: database-pv
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

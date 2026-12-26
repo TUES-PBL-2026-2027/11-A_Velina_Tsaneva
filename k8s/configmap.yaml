@@ -1,0 +1,10 @@
+# Настройки, които не са тайна.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: schoolhub-config
+  namespace: schoolhub
+data:
+  DB_HOST: database
+  DB_PORT: "5432"
+  DB_NAME: schoolhub

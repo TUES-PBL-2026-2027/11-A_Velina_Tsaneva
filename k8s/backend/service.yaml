@@ -1,0 +1,11 @@
+# Без type услугата е ClusterIP: вижда се само вътре в клъстера.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: schoolhub
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 8080

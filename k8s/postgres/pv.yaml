@@ -1,0 +1,24 @@
+# Мястото на диска, където базата пази данните си.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: database-pv
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: /var/schoolhub-database
+    type: DirectoryOrCreate
+  # Базата винаги трябва да е на компютъра (node), на който са данните ѝ.
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - desktop-worker
