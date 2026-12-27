@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  IMAGE_PREFIX: ghcr.io/tues-pbl-2026-2027/11-a_velina_tsaneva
+
 jobs:
   test:
     name: Build and test
@@ -22,3 +25,48 @@ jobs:
           cache: maven
       - run: mvn -B verify
         working-directory: backend
+
+  publish:
+    name: Publish ${{ matrix.component }} image
+    needs: test
+    # Чужд pull request само се тества, не се публикува и не се пуска.
+    if: github.event_name == 'push'
+    # ARM машина, защото и Kubernetes работи на Mac с ARM процесор.
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    env:
+      # github.sha е номерът на къмита, затова всяка версия има свой етикет.
+      IMAGE_NAME: ${{ matrix.component }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker build -t "$IMAGE_PREFIX/$IMAGE_NAME" ${{ matrix.component }}
+      - run: docker push "$IMAGE_PREFIX/$IMAGE_NAME"
+
+  deploy:
+    name: Deploy to Kubernetes
+    needs: publish
+    if: github.event_name == 'push'
+    # Работи на моя компютър, защото GitHub няма достъп до локалния Kubernetes.
+    runs-on: self-hosted
+    # Две качвания едно след друго се пускат поред, а не едновременно.
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use the images from this commit
+        run: |
+          for component in backend frontend; do
+            sed -i.bak "s|schoolhub-${component}:local|${IMAGE_PREFIX}/${component}:${GITHUB_SHA}|" k8s/${component}/deployment.yaml
+          done
+      - run: kubectl --context docker-desktop apply -R -f k8s/
+      - run: kubectl --context docker-desktop rollout status deployment/backend -n schoolhub --timeout=180s
+      - run: kubectl --context docker-desktop rollout status deployment/frontend -n schoolhub --timeout=180s
