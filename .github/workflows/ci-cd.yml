@@ -60,6 +60,9 @@ jobs:
     runs-on: self-hosted
     # Две качвания едно след друго се пускат поред, а не едновременно.
     concurrency: deploy
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v7
       - name: Use the images from this commit
@@ -67,6 +70,16 @@ jobs:
           for component in backend frontend; do
             sed -i.bak "s|schoolhub-${component}:local|${IMAGE_PREFIX}/${component}:${GITHUB_SHA}|" k8s/${component}/deployment.yaml
           done
+      # Images са лични, затова Kubernetes се нуждае от ключ, за да ги изтегли.
+      - name: Give Kubernetes access to the images
+        run: |
+          kubectl create secret docker-registry registry-login -n schoolhub \
+            --docker-server=ghcr.io \
+            --docker-username="$GITHUB_ACTOR" \
+            --docker-password="$REGISTRY_TOKEN" \
+            --dry-run=client -o yaml | kubectl --context docker-desktop apply -f -
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: kubectl --context docker-desktop apply -R -f k8s/
       - run: kubectl --context docker-desktop rollout status deployment/backend -n schoolhub --timeout=180s
       - run: kubectl --context docker-desktop rollout status deployment/frontend -n schoolhub --timeout=180s

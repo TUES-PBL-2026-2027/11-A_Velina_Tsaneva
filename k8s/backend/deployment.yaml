@@ -14,6 +14,9 @@ spec:
       labels:
         app: backend
     spec:
+      # Ключът за личните images. Създава го CI/CD.
+      imagePullSecrets:
+        - name: registry-login
       containers:
         - name: backend
           image: schoolhub-backend:local
