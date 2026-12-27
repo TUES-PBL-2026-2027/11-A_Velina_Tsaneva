@@ -20,31 +20,35 @@ SchoolHub е уеб приложение за централизирано съ�
 | Бази данни | Релационна база данни, таблици, първични и външни ключове, SQL заявки и връзки между обектите. | PostgreSQL, SQL |
 | ООП | Backend на приложението, модели на училищните обекти, бизнес логика, обработка на заявки и връзка с базата данни. | Java, Spring Boot, JDBC |
 | РС | Уеб интерфейс за визуализиране, търсене и редактиране на училищната информация чрез заявки към backend-а. | HTML, CSS, JavaScript, REST API |
-| ВоТ | Контейнеризация на frontend-а, backend-а и базата данни, настройване на мрежа и постоянен обем за данните и разполагане на приложението върху Linux виртуална машина. | Docker, Docker Compose, Linux, виртуална машина |
+| ВоТ | Контейнеризация на frontend-а, backend-а и базата данни, мрежи и постоянен обем за данните, разполагане в Kubernetes и автоматично тестване и пускане на всяка нова версия. | Docker, Docker Compose, Kubernetes, GitHub Actions |
 
 ## 4. Архитектура
 
-Приложението ще бъде разделено на три основни компонента: frontend, backend и база данни. Frontend-ът изпраща HTTP заявки към Java REST API, което обработва заявките и комуникира с PostgreSQL. Всеки компонент работи в отделен Docker контейнер, като всички контейнери се стартират чрез Docker Compose върху една Linux виртуална машина.
+Приложението има три компонента: frontend, backend и база данни. Всеки работи в отделен контейнер.
+
+```mermaid
+flowchart LR
+    U[Браузър] -->|HTTP| F[Frontend<br/>nginx, HTML, CSS, JavaScript]
+    F -->|REST API / JSON| B[Backend<br/>Java, Spring Boot]
+    B -->|JDBC / SQL| D[(PostgreSQL)]
+    D --- V[(Постоянен обем)]
+```
+
+Backend-ът е разделен на слоеве. Всеки слой познава само този под него:
 
 ```mermaid
 flowchart TD
-    U[Потребител - браузър] -->|HTTP| F
-    subgraph VM[Linux виртуална машина]
-        subgraph Docker[Docker Compose]
-            F[Frontend - HTML CSS JavaScript и Nginx]
-            B[Backend - Java Spring Boot]
-            D[(PostgreSQL)]
-            V[(Docker volume)]
-            F -->|REST API / JSON| B
-            B -->|JDBC / SQL| D
-            D --- V
-        end
-    end
+    C[controller<br/>приема HTTP заявки] --> S[service<br/>проверява правилата]
+    S --> R[repository<br/>интерфейси за данните]
+    J[repository/jdbc<br/>SQL заявки] -. изпълнява .-> R
+    J --> D[(PostgreSQL)]
 ```
+
+Класовете от `model` (ученик, учител, час) се използват от всички слоеве и не зависят от никой от тях. `service` познава само интерфейсите, затова базата може да се смени, без да се променят правилата.
 
 ## 5. Модел на базата данни
 
-Втората фаза описва седемте таблици в PostgreSQL и правилата за съставяне на седмичното разписание.
+Базата има седем таблици и правила за съставяне на седмичното разписание.
 
 [E/R диаграма](database/ERD.md) · [SQL схема](database/schema.sql) · [Таблици, връзки и правила](database/README.md)
 
@@ -60,35 +64,106 @@ flowchart TD
 
 Всеки ученик принадлежи към един клас. Двойката `(teacher_id, subject_id)` е съставен първичен ключ в `teacher_subjects` и външен ключ в `lessons`. Така учебен час може да се запише само за учител, който преподава избрания предмет.
 
-PostgreSQL не допуска застъпване на часове в един и същ ден за един клас, учител или кабинет. Два последователни часа могат да имат обща граница. При въвеждане на разписанието Java приложението ще проверява избора и ще обяснява на потребителя къде има конфликт.
+PostgreSQL не допуска застъпване на часове в един и същ ден за един клас, учител или кабинет. Два последователни часа могат да имат обща граница. При въвеждане на разписанието Java приложението проверява избора и обяснява на потребителя къде има конфликт.
 
 ## 6. Обектно-ориентиран модел
 
-Основните Java класове ще бъдат `Student`, `Teacher`, `SchoolClass`, `Subject`, `Room` и `Lesson`. Кодът ще бъде разделен на модели, repositories за достъп до базата данни, services за бизнес логиката и controllers за HTTP заявките. Ще се използват капсулация, интерфейси и SOLID принципите.
+| Принцип | Къде е в кода |
+| --- | --- |
+| Капсулация | Полетата са `private final`. Класът сам проверява данните си, например `Person` не допуска празно име. |
+| Наследяване | `Student` и `Teacher` наследяват `Person`. `SchoolClass`, `Subject` и `Room` наследяват `NamedEntity`. |
+| Абстракция | `CrudRepository` казва какво може да се прави с данните, без да казва как. |
+| Полиморфизъм | `LessonService` извиква `isBroken()` на всяко правило, без да знае кое точно е то. |
 
-```mermaid
-flowchart LR
-    C[LessonController] --> S[LessonService]
-    S --> R[LessonRepository - interface]
-    I[JdbcLessonRepository] -. implements .-> R
-    I --> D[(PostgreSQL)]
-    S --> L[Lesson]
-```
+| SOLID | Къде е в кода |
+| --- | --- |
+| Една отговорност (S) | Controller приема заявката, service проверява правилата, repository работи с базата. |
+| Отворен за разширение (O) | Ново правило за конфликт е нов клас. `LessonService` не се променя. |
+| Заместване (L) | В тестовете `InMemoryLessonRepository` замества истинското хранилище. |
+| Малки интерфейси (I) | Търсенето по клас и учител е само в `LessonRepository`, а не в общия `CrudRepository`. |
+| Зависимост от абстракции (D) | Service класовете получават интерфейси през конструктора си. |
+
+### Шаблони за дизайн
+
+**Repository**
+
+- **Проблем:** ако SQL заявките са сред правилата, кодът трудно се чете и не може да се тества без база.
+- **Решение:** достъпът до данните е зад интерфейс.
+- **Защо е подходящ:** правилата се тестват без PostgreSQL, а базата може да се смени на едно място.
+- **Къде:** интерфейсите са в [repository](backend/src/main/java/bg/tues/schoolhub/repository), а SQL заявките в [repository/jdbc](backend/src/main/java/bg/tues/schoolhub/repository/jdbc).
+
+**Strategy**
+
+- **Проблем:** час може да се застъпи по клас, учител или кабинет. С много `if` проверки един метод би растял при всяко ново правило.
+- **Решение:** всяко правило е отделен клас с общ интерфейс `LessonConflictRule`.
+- **Защо е подходящ:** правилата са независими и могат да се добавят и тестват едно по едно.
+- **Къде:** правилата са в [service/conflict](backend/src/main/java/bg/tues/schoolhub/service/conflict), а се използват в [LessonService](backend/src/main/java/bg/tues/schoolhub/service/LessonService.java).
 
 ## 7. Структура на хранилището
 
 ```text
-schoolhub/
-├── backend/          # Java приложение и Dockerfile
-├── frontend/         # HTML, CSS, JavaScript и Dockerfile
-├── database/         # PostgreSQL
-│   ├── ERD.md        # Релационна диаграма
-│   ├── schema.sql    # Таблици, ограничения и индекси
-│   └── README.md     # Описание на модела и примерни данни
+├── .github/workflows/   # CI/CD: тестове, images и пускане
+├── backend/             # Java приложение, тестове и Dockerfile
+├── frontend/            # HTML, CSS, JavaScript, nginx и Dockerfile
+├── database/            # Схема, примерни данни, заявки и описание
+├── k8s/                 # Настройки за Kubernetes
 ├── docker-compose.yml
 └── README.md
 ```
 
-## 8. Очакван резултат
+## 8. Тестове
 
-Работещо уеб приложение, чрез което може да се управлява основната училищна информация и да се визуализира седмичното разписание. Цялата система ще може да бъде стартирана с `docker compose up --build` на виртуална машина. В учебната версия ще се използват примерни данни, а не реални лични данни на ученици.
+Нужни са Java 21 и Maven. База данни не е нужна.
+
+```sh
+mvn -f backend/pom.xml verify
+```
+
+## 9. Стартиране с Docker Compose
+
+Нужен е Docker Desktop.
+
+```sh
+cp .env.example .env          # после смени паролата в .env
+docker compose up --build -d
+```
+
+Приложението е на <http://localhost:3000>. Спира се с `docker compose down`, а данните остават.
+
+## 10. Стартиране в Kubernetes
+
+Нужен е Kubernetes в Docker Desktop, създаден с kind и 2 nodes. Данните на базата се пазят на node `desktop-worker`.
+
+```sh
+cp k8s/secret.yaml.example k8s/secret.yaml     # после смени паролата в secret.yaml
+docker compose build
+kubectl apply -f k8s/namespace.yaml
+kubectl create configmap database-scripts -n schoolhub \
+  --from-file=01-schema.sql=database/schema.sql \
+  --from-file=02-seed.sql=database/seed.sql
+kubectl apply -R -f k8s/
+kubectl get pods -n schoolhub
+```
+
+Приложението е на <http://localhost:8090>.
+
+## 11. CI/CD
+
+При всяко качване в `main` GitHub Actions изпълнява [ci-cd.yml](.github/workflows/ci-cd.yml):
+
+```mermaid
+flowchart LR
+    P[git push] --> T[Build and test] --> I[Publish images] --> K[Deploy to Kubernetes]
+```
+
+1. **Build and test** сглобява backend-а и пуска тестовете. Ако някой тест не мине, всичко спира дотук.
+2. **Publish images** прави два Docker images и ги качва в GitHub Container Registry. Етикетът им е номерът на къмита, затова всяка версия е различна.
+3. **Deploy to Kubernetes** дава на Kubernetes ключ за личните images и пуска новите версии. Старите копия спират чак когато новите са готови.
+
+При pull request се изпълнява само първата стъпка.
+
+Последната стъпка работи на компютъра с Kubernetes чрез GitHub self-hosted runner. Той се добавя от Settings → Actions → Runners и се пуска с `./run.sh` от папката си.
+
+## 12. Данни
+
+Проектът използва само измислени примерни данни, а не реални лични данни на ученици.
