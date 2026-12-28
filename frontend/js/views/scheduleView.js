@@ -21,8 +21,21 @@ export async function showSchedule(page) {
     );
 
     async function reload() {
-        const lessons = await getAll(`lessons?${filter.value}`);
+        const selected = filter.value;
+        const lessons = await getAll(`lessons?${selected}`);
+        if (selected !== filter.value) {
+            return;
+        }
         table.replaceChildren(createScheduleTable({ lessons, options, onSelect: openEdit }));
+    }
+
+    async function changeSchedule() {
+        try {
+            await reload();
+        } catch (problem) {
+            const error = createElement("p", { className: "error", role: "alert", textContent: problem.message });
+            table.replaceChildren(error);
+        }
     }
 
     function openAdd() {
@@ -53,7 +66,7 @@ export async function showSchedule(page) {
         });
     }
 
-    filter.addEventListener("change", reload);
+    filter.addEventListener("change", changeSchedule);
     addButton.addEventListener("click", openAdd);
     await reload();
 }
