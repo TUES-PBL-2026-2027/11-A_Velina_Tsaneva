@@ -111,7 +111,14 @@ PostgreSQL не допуска застъпване на часове в еди�
 └── README.md
 ```
 
-## 8. Тестове
+## 8. Изтегляне и тестове
+
+```sh
+git clone https://github.com/TUES-PBL-2026-2027/11-A_Velina_Tsaneva.git
+cd 11-A_Velina_Tsaneva
+```
+
+Всички команди по-долу се пускат от тази папка.
 
 Нужни са Java 21 и Maven. База данни не е нужна.
 
@@ -130,6 +137,8 @@ docker compose up --build -d
 
 Приложението е на <http://localhost:3000>. Спира се с `docker compose down`, а данните остават.
 
+От менюто се отварят седмичното разписание и страниците за управление на данните. При час, който се застъпва с друг, приложението показва каква е причината.
+
 ## 10. Стартиране в Kubernetes
 
 Нужен е Kubernetes в Docker Desktop, създаден с kind и 2 nodes. Данните на базата се пазят на node `desktop-worker`.
@@ -145,7 +154,17 @@ kubectl apply -R -f k8s/
 kubectl get pods -n schoolhub
 ```
 
-Приложението е на <http://localhost:8090>.
+Приложението е на <http://localhost:8090>. Базата тук е отделна от тази в Docker Compose.
+
+Полезни команди:
+
+```sh
+kubectl get pods -n schoolhub                                      # какво работи
+kubectl describe deployment backend -n schoolhub                   # подробности и версия
+kubectl logs deployment/backend -n schoolhub                       # съобщения от backend-а
+kubectl exec deployment/backend -n schoolhub -- printenv DB_HOST   # настройка от ConfigMap
+kubectl delete pod database-0 -n schoolhub                         # базата се връща сама с данните си
+```
 
 ## 11. CI/CD
 
